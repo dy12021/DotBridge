@@ -1,8 +1,35 @@
-# DotBridge · QQ + Android 本地 MCP 网关
+# DotBridge · 让 ChatGPT Dot 接入 QQ，拥有自己的手机
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**用 QQ 私聊你的 Dot，让它在你授权的范围内查看、操作一台专属 Android 手机。**
+
+Dot 已经可以帮你整理资料、协作项目、持续关注任务和使用连接的应用。但对于主要使用 QQ 的人，缺少直接的 QQ 对话入口。DotBridge 把你的 QQ 小号和一台本地独立 Android 模拟设备接到 Dot，利用官方 Secure MCP Tunnel 与 MCP Events，让已核验的本人私聊触发 Dot，并让它通过 QQ 给你回复。
+
+```mermaid
+flowchart LR
+    O[你 · QQ] <--> Q[专用 QQ 小号]
+    Q <--> B[Windows · DotBridge]
+    B <-->|Secure MCP Tunnel| D[ChatGPT Dot]
+    B <--> P[专属 Android 模拟设备]
+    B -.->|本人私聊事件| D
+```
+
+## 为 Dot 部署
+
+**[从零部署 DotBridge：完整部署步骤 →](docs/DOT_SETUP.md)**
+
+1. 在 Windows 电脑下载项目并安装 Python 依赖，配置本地专用 QQ 小号。
+2. 启动可选的专属 Android 模拟器 DotPhone，将手机控制按需开启。
+3. 使用官方 Secure MCP Tunnel 配对本地网关。
+4. 在 ChatGPT Plugins 中创建私有自定义 MCP 插件，连接该 Tunnel，并检查工具。
+5. 在自己的 Dot 对话内建立 `qq.owner_message` 原生事件订阅，只接收已核验的本人私聊。
+6. 先测试 QQ 文字回复，再测试专属手机状态、截图或自己明确授权的操作。
+
+以上完整配置后，QQ 侧既可以作为 Dot 的对话入口，也可以接收 DotPhone 的截图和说明。手机不需要承担 Dot 的模型运算；实际运行在本地独立模拟器中。需要账户具备自定义 MCP 插件、Secure MCP Tunnel 和 MCP Events 等相应能力；具体以账号显示为准。
+
 
 Version 0.10.0
-
-**连接个人 AI 助手与自己控制的 QQ 客户端、独立 Android 模拟设备的本地 MCP 网关。**
 
 DotBridge 是一个独立社区项目，并非 OpenAI、腾讯或任何 QQ 客户端的官方产品。它面向单一所有者、非共享工作区。所有能力均需使用者主动配置；初始配置不开启 QQ、Android、附件发送、个人号读取或程序化本机审批。
 
