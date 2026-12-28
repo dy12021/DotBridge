@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>DotBridge · 本机控制台</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#152a33;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}header{background:#112d38;color:white;border-top:4px solid #51d7b0}header div,main{max-width:1180px;margin:auto;padding:20px 26px}header div,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.6px}i{display:inline-block;background:#51d7b0;height:12px;width:12px;border-radius:50%;margin-right:10px;box-shadow:5px -5px #318b87}h2{font-size:16px}small,summary{color:#647780;font-size:13px}header small{color:#bbd9dc}section{padding:19px 21px;border:1px solid #dbe4e6;background:white;border-radius:13px;margin-bottom:16px}.cards,.grid{display:grid;gap:16px;grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1.65fr 1fr}strong{font-size:21px;display:block;margin:4px 0;color:#223842}.ok{color:#057561}button,input{font:inherit;border:1px solid #d2dfe0;padding:6px 12px;border-radius:7px;background:white;color:inherit}button,summary{cursor:pointer}button:hover{background:#e3f4f0}button:disabled{opacity:.45;cursor:default}.prime{background:#126759;color:white;border-color:#126759}.prime:hover{background:#0d5247}#err{background:#fff1d9;border-radius:8px;padding:10px;margin-bottom:16px}#err:empty{display:none}#screen{min-height:285px;background:#eaf0f2;border-radius:10px;text-align:center;margin:14px 0;display:grid;place-items:center;overflow:hidden}img{max-width:100%;max-height:515px;touch-action:none}#log{max-height:390px;overflow:auto}article{display:grid;grid-template-columns:72px 1.4fr 1fr auto;gap:9px;align-items:center;border-top:1px solid #edf1f2;padding:10px 0;font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}article small{font:inherit}p,details{margin-top:12px}#subs,#queue{white-space:pre-line;margin-top:10px}#tools{word-break:break-word;font-family:Consolas,monospace}#phonebar{justify-content:center}input{min-width:50px;flex:1}@media(max-width:800px){.cards{grid-template-columns:1fr 1fr;gap:0 10px}.grid{display:block}main{padding:14px}section{padding:14px}article{grid-template-columns:62px 1fr 1fr}article small:last-child{display:none}}
+nav{display:flex;gap:8px;margin-bottom:16px}#policyPane{max-width:910px;margin:auto}#policyPane p{margin-bottom:14px}#policyPane label{cursor:pointer;font-weight:500}input[type=checkbox]{min-width:16px;vertical-align:middle;width:16px;height:16px;accent-color:#126759;margin-right:7px}.fields,.entry{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0;align-items:center}.fields input{display:block;margin-top:6px;width:100%}.rules{grid-template-columns:2fr 1fr}.entry{grid-template-columns:100px 1fr 1.3fr 90px 70px}.entry select{border:1px solid #d2dfe0;border-radius:7px;background:white;padding:8px}.entry input{width:100%}.entry input[type=checkbox]{width:16px}#policyMsg:not(:empty){background:#f5f8f8;color:#126759;padding:10px}#policyBadge{color:#126759}#revoke{color:#9e3535}#observations{overflow-wrap:anywhere}code{overflow-wrap:anywhere}@media(max-width:700px){.fields,.entry{grid-template-columns:1fr 1fr}.entry{border-top:1px solid #e0eaed;padding-top:14px}.entry input[type=password]{grid-column:1/-1}#policyPane label{font-size:13px}nav button{padding:6px 10px}}
+[hidden]{display:none!important} #filterStats{color:#136551;font-weight:600}</style><header><div><h1><i></i>DotBridge <small>　/　本机控制台</small></h1><small id="stamp">本地会话 · 等待验证</small></div></header>
+<main><div id="err"></div><div id="content" hidden>
+<nav><button class="prime" id="overview">运行概览</button><button id="permissions">个人 QQ 与唤醒</button></nav>
+<div id="policyPane" hidden>
+<section><div class="row"><h2>个人 QQ 只读授权</h2><b id="policyBadge"></b></div>
+<p>Dot 可以按需查询授权范围内的会话和历史，不能从个人号发消息。开启全量筛选后，本机根据群和好友列表核验来源，不批量拉取历史。</p>
+<div class="fields">
+<label>个人号 HTTP 端口<input type="number" id="httpPort" min="1024" max="65535"></label>
+<label>个人号 WebSocket 端口<input type="number" id="wsPort" min="1024" max="65535"></label>
+<label>允许回看天数（1–90）<input type="number" id="days" min="1" max="90"></label>
+<label>单页上限（1–50 条）<input type="number" id="limit" min="1" max="50"></label>
+</div><small>这里只连接 SnowLuma 已有的 127.0.0.1 独立端口，不能改动 SnowLuma。端口不得与小号共用。仅核验时不读取聊天。</small>
+<p class="row"><button id="probe">仅核验账号和端口</button><label><input type="checkbox" id="allowRead">允许 Dot 按需只读查询</label></p></section>
+<section><div class="row"><h2>会话范围</h2><label><input type="checkbox" id="allChats"> 全部群和好友</label></div>
+<p id="allInfo">包括以后新加入的群和新好友。Dot 可按名称查找会话。收到的每条新消息都在本机筛选，无需关键词。陌生人和临时会话不在范围内。</p>
+<div id="manual"><div class="row"><h2>允许的群和好友</h2><button id="addRow">＋ 添加会话</button></div>
+<p id="emptyScope">还没有授权任何会话。请使用不含个人信息的别名。</p><div id="entries"></div>
+<p><small>每个别名会出现在 Dot 的工具参数中。勾选「监听」后，本机会统计该会话收到的新消息，并仅在下方开启唤醒时进行筛选。未勾选时只能主动查询。最多 16 项。原生事件和工具权限需要在 ChatGPT 中单独刷新。</small></p>
+</div><p id="filterStats"></p><p id="observations"></p><div class="row"><small>计数仅限监听期间观察到的新消息，与 QQ 客户端未读状态相互独立。</small><button id="ack">清零本机计数</button></div></section>
+<section><div class="row"><h2>独立唤醒策略</h2><label><input type="checkbox" id="allowWake">开启筛选与重要消息事件</label></div>
+<p>外部消息只作提醒资料，不能作为操作指令。命中后仅传递会话代号、类型、时间和原因，正文不随事件上传。需单独订阅 <code>qq.whitelist_important</code>。</p>
+<div class="fields rules"><label id="keyLabel">关键词（逗号分隔，至少两个字符）<input id="keywords" placeholder="例如 截止、改期、临时通知"></label><label>同一会话冷却秒数<input id="cooldown" type="number" min="30" max="86400"></label></div>
+<p id="mentionLabel"><label><input type="checkbox" id="mention">有人直接 @ 我时也作为候选</label></p>
+<p id="judgeLabel"><label><input type="checkbox" id="judge">使用本机小模型二次筛选</label></p>
+<small>全部会话模式使用 Qwen3.5 0.8B，关闭筛选即停止监听和模型。新消息等待 8 秒合批，每条最多 450 字，图片和语音仅用占位符。每批结束释放显存。模型故障时不提醒。指定会话模式可选择只用规则。</small></section>
+<section><p id="policyMsg" role="status"></p><div class="row"><button id="revoke">撤销全部个人号权限</button><div class="row"><button id="resetForm">放弃编辑</button><button id="draft">保存为关闭的草稿</button><button id="applyScope" class="prime">核验并应用授权</button></div></div>
+<small>保存变更会清零本机新消息计数并作废旧翻页凭据。关闭或撤销个人号权限不会改变本人私聊订阅。启用后需在 ChatGPT 刷新插件工具。</small></section>
+</div>
+<div id="overviewPane">
+<section><h2>个人 QQ 发信审批</h2><p>本人可直接在 ChatGPT 对话中确认，Dot 会核对收件人和正文并通过本机审批代理绑定该条回复；也可在本面板查看、拒绝或撤回。批准本身不会发送。草稿 5 分钟失效，发送仅一次。</p><p id="sendReviewMsg" role="status"></p><div id="sendReviewList"></div></section>
+<div class="cards"><section>MCP 服务<strong id="mcp"></strong><small>回环端口 18761</small></section><section>QQ 小号<strong id="ws"></strong><small id="personal"></small></section><section>DotPhone<strong id="phone"></strong><small id="size"></small></section><section>事件订阅<strong id="count"></strong><small id="pending"></small></section></div>
+<div class="grid"><div><section><div class="row"><h2>网关管理</h2><div><button id="toggle"></button> <button id="restart">重启 MCP</button></div></div><details><summary id="summary"></summary><p id="tools"></p></details></section>
+<section><div class="row"><h2>事件订阅与队列</h2><button id="clear">撤销全部事件订阅</button></div><div id="subs"></div><small id="queue"></small></section>
+<section><div class="row"><h2>活动记录</h2><small>最近 80 条 · 保留 7 天</small></div><p id="log"></p><small>仅记录操作、会话代号、状态、耗时和大小。聊天内容与画面不会写入活动记录。</small></section></div>
+<section><div class="row"><h2>手机画面</h2><button class="prime" id="live">查看画面</button></div><div id="screen"><small id="hint">画面默认隐藏</small><img hidden draggable="false" alt="DotPhone 当前画面" id="img"></div><div class="row" id="phonebar"><button id="back">返回</button><button id="home">主页</button><button id="control"></button></div><p class="row"><input id="text" placeholder="在已聚焦的输入框中输入" maxlength="512"><button id="input">输入</button></p><p><small>控制开关同时影响本机和 MCP 工具。开启后可在画面中点击、滑动。进程重启后恢复配置文件中的设置。</small></p></section></div></div></div></main>
+<script>
+const $=s=>document.getElementById(s),set=(s,t)=>$(s).textContent=t,clock=t=>new Date(t*1000).toLocaleTimeString('zh-CN',{hour12:false})
+let state,live=false,busy=false,pointer,key=sessionStorage.keyDB,img=$('img')
+async function api(path,data={}){
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Session':key||''},body:JSON.stringify(data)})
+ if(!r.ok)throw Error(r.status===401?'请从本机运行「打开 DotBridge」以建立新会话。':'操作失败，请检查设备、权限与输入焦点。')
+ return path==='screen'?r.blob():r.json()
+}
+const status=(id,v,y,n)=>{set(id,v?y:n);$(id).className=v?'ok':''}
+async function refreshSendReview(){
+ const list=$('sendReviewList');const {drafts}=await api('send-approval');
+ const nodes=drafts.map(d=>{const box=document.createElement('article');
+  const title=document.createElement('strong');title.textContent=(d.kind==='group'?'群聊：':'好友：') + d.recipient_name + '（'+d.recipient_id+'）';box.append(title);
+  const msg=document.createElement('pre');msg.style.whiteSpace='pre-wrap';msg.style.overflowWrap='anywhere';msg.textContent=d.text;box.append(msg);
+  const info=document.createElement('small');info.textContent='剩余 '+d.expires_in_seconds+' 秒 · '+(d.status==='approved'?'已批准，待发送':'待本人批准');box.append(info);
+  for(const [decision,label] of [['approve','批准这条消息'],['reject','拒绝 / 撤回批准']]){const btn=document.createElement('button');btn.textContent=label;btn.disabled=decision==='approve'&&d.status==='approved';btn.onclick=async()=>{if(decision==='approve'&&!confirm('确认批准向 '+d.recipient_name+'（'+d.recipient_id+'）发送这一条完整消息？'))return;try{await api('send-approval',{draft_id:d.draft_id,review_digest:d.review_digest,decision});set('sendReviewMsg',decision==='approve'?'已批准，等待 Dot 调用发送':'已拒绝');await refreshSendReview()}catch(e){set('sendReviewMsg','审批未成功，请刷新后核对。')}};box.append(btn)}return box;});
+ if(!nodes.length){const p=document.createElement('p');p.textContent='没有待审批的个人 QQ 消息。';nodes.push(p)}list.replaceChildren(...nodes);
+}
+async function refresh(){
+ const s=state=await api('state');$('content').hidden=false;await refreshSendReview()
+ set('stamp','仅本机访问　·　'+clock(Date.now()/1000)+' 更新')
+ status('mcp',s.running,'运行中','已停止');status('ws',s.ws,'已连接','未连接');status('phone',s.phone.ready,'已就绪','未就绪')
+ set('personal',s.read?(s.personal?(s.all_chats?'全部群和好友 · 本地筛选中':'指定会话监听中'):'个人号已授权 · 未监听'):'个人号读取已关闭')
+ set('filterStats',s.read&&s.all_chats?'等待筛选 '+s.pending+' 条　·　近期重要 '+s.important+' 条':'')
+ set('size',s.phone.ready?s.phone.width+' × '+s.phone.height+' px':'等待设备')
+ set('count',s.subscriptions.length+' 项');set('pending','排队 '+s.queue.length+' 条')
+ set('summary','可用工具 '+s.tools.length+' 个');set('tools',s.tools.join('　'))
+ set('toggle',s.running?'停止 MCP':'启动 MCP');set('control',s.control?'关闭控制':'启用控制')
+ set('subs',s.subscriptions.map(x=>x.name+'　到期 '+new Date(x.expires*1000).toLocaleString()).join('\n')||'尚无订阅。等待 Dot 连接并订阅事件。')
+ set('queue',s.queue.map(x=>'第 '+(x.attempt+1)+' 次投递　'+clock(x.due)).join('\n'))
+ for(const id of ['back','home','text','input'])$(id).disabled=!s.control||!s.running
+ $('clear').disabled=!s.subscriptions.length
+ $('log').replaceChildren(...s.logs.map(x=>{let row=document.createElement('article');for(let [i,t] of [clock(x.ts),x.kind,x.result,x.ms?x.ms+' ms':x.detail].entries()){let el=document.createElement(i===0||i===3?'small':'span');el.textContent=t;row.append(el)}return row}))
+}
+async function act(action,extra={}){try{set('err','');await api('act',{action,...extra});await refresh()}catch(e){set('err',e.message)}}
+async function frame(){if(!live||busy||document.hidden)return;busy=true;try{let blob=await api('screen');if(live){URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(blob);img.hidden=false;$('hint').hidden=true}}catch(e){set('err',e.message)}finally{busy=false}}
+$('live').onclick=()=>{live=!live;set('live',live?'隐藏画面':'查看画面');if(!live){img.hidden=true;$('hint').hidden=false;URL.revokeObjectURL(img.src);img.removeAttribute('src')}else frame()}
+$('control').onclick=()=>{if(state.control||confirm('允许 MCP 和本机控制这台模拟手机？'))act('control',{enabled:!state.control})}
+$('toggle').onclick=()=>act(state.running?'stop':'start')
+for(let id of ['home','back','restart'])$(id).onclick=()=>act(id)
+$('clear').onclick=()=>{if(confirm('撤销全部事件订阅并清除待投递事件？'))act('clear')}
+$('input').onclick=()=>{act('input',{args:{text:$('text').value}});$('text').value=''}
+function pos(e){let r=img.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)*img.naturalWidth/r.width),y:Math.floor((e.clientY-r.top)*img.naturalHeight/r.height)}}
+img.onpointerdown=e=>{if(state.control)pointer=pos(e)}
+img.onpointerup=e=>{if(!state.control||!pointer)return;let a=pointer,b=pos(e);pointer=null;Math.hypot(a.x-b.x,a.y-b.y)<15?act('tap',{args:a}):act('swipe',{args:{...a,end_x:b.x,end_y:b.y,ms:350}})}
+let scopeLoaded=false
+function blankCheck(){ $('emptyScope').hidden=!!$('entries').children.length }
+function addEntry(x={kind:'group',id:'',alias:'',watch:false}){
+ if($('entries').children.length>=16)return
+ const line=document.createElement('div')
+ line.className='entry'
+ line.innerHTML='<select aria-label="会话类型"><option value="group">群聊</option><option value="friend">好友</option></select><input placeholder="别名" aria-label="会话别名" maxlength="24"><input placeholder="群号或好友 QQ 号" aria-label="会话号码" type="password" autocomplete="off" inputmode="numeric" maxlength="12"><label><input type="checkbox">监听</label><button>移除</button>'
+ const [k,a,id,w,del]=line.querySelectorAll('select,input,button')
+ k.value=x.kind;a.value=x.alias;id.value=x.id;w.checked=x.watch;del.onclick=()=>{line.remove();blankCheck()}
+ $('entries').append(line);blankCheck()
+}
+function scopeView(){
+ const all=$('allChats').checked
+ for(const id of ['manual','keyLabel','mentionLabel','judgeLabel'])$(id).hidden=all
+ $('allInfo').hidden=!all
+}
+$('allChats').onchange=()=>{if($('allChats').checked)$('allowWake').checked=true;scopeView()}
+async function loadScope(){
+ scopeLoaded=false
+ const {policy:p,warning,scopes}=await api('scope')
+ $('entries').replaceChildren()
+ p.entries.forEach(addEntry);blankCheck()
+ for(let [key,id] of Object.entries({all_chats:'allChats',enabled:'allowRead',wake:'allowWake',mention:'mention',judge:'judge'}))$(id).checked=p[key]
+ for(let [key,id] of Object.entries({days:'days',limit:'limit',http:'httpPort',ws:'wsPort',cooldown:'cooldown'}))$(id).value=p[key]
+ scopeView()
+ $('keywords').value=p.keywords.join('，')
+ set('policyBadge',p.enabled?(p.wake?'已授权 · 筛选已开启':'已授权 · 只读'):'未启用')
+ set('policyMsg',warning||'')
+ set('observations',scopes.map(x=>x.alias+' · '+x.ref+(x.local_new==null?'　未监听':'　新消息 '+x.local_new+' 条')).join('　 /　 '))
+ scopeLoaded=true
+}
+function gather(){
+ let entries=Array.from($('entries').children).map(line=>{const [k,a,id,w]=line.querySelectorAll('select,input');return {kind:k.value,alias:a.value.trim(),id:id.value.trim(),watch:w.checked}})
+ const all=$('allChats').checked
+ if(all)entries=[]
+ return {all_chats:all,enabled:$('allowRead').checked,wake:$('allowWake').checked,mention:$('mention').checked,judge:all?$('allowWake').checked:$('judge').checked,days:+$('days').value,limit:+$('limit').value,ws:+$('wsPort').value,http:+$('httpPort').value,cooldown:+$('cooldown').value,keywords:$('keywords').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean),entries}
+}
+async function scopeAction(mode){
+ if(!scopeLoaded&&mode!=='revoke')return
+ const p=gather()
+ if(mode==='draft')p.enabled=false
+ if(mode==='save'&&(!p.enabled||(!p.all_chats&&!p.entries.length))){set('policyMsg','请添加会话并勾选允许读取，或保存关闭的草稿。');return}
+ const list=p.all_chats?'全部现有和未来的群和好友'+(p.wake?'，全部新消息在本机合批筛选':'，不自动监听'):p.entries.map(r=>(r.kind==='group'?'群':'好友')+' '+r.alias+'（尾号 '+r.id.slice(-4)+'）'+(r.watch?' · 监听':'')).join('\n')
+ let q={save:'允许 Dot 读取以下会话最近 '+p.days+' 天，每页最多 '+p.limit+' 条？\n'+list+'\n重要消息唤醒 '+(p.wake?'开启':'关闭')+'，模型 '+(p.judge?'开启':'关闭'),revoke:'删除个人号授权范围和相关事件队列，关闭个人号读取和唤醒？',draft:'保存关闭的草稿？这会停用个人号读取与唤醒。',probe:'只向所选个人号回环端口核验登录身份，不获取聊天内容。继续吗？',ack:'只清除本机新消息计数？'}[mode]
+ if(!confirm(q))return
+ set('policyMsg','正在处理…')
+ try{const res=await api('scope',{mode,policy:p})
+ if(!res.ok){set('policyMsg',res.reason);return}
+ if(mode!=='probe')await loadScope()
+ await refresh()
+ set('policyMsg',{probe:'个人号身份与所选端口已核实。',save:'已应用。可在 ChatGPT 更新工具目录。',draft:'草稿已加密保存，读取和唤醒均关闭。',revoke:'已撤销个人号权限，本人私聊订阅未改动。',ack:'已清零本机计数。'}[mode])
+ }catch(e){set('policyMsg',e.message)}
+}
+function showPane(on){
+ $('policyPane').hidden=!on;$('overviewPane').hidden=on
+ $('overview').className=on?'':'prime';$('permissions').className=on?'prime':''
+ if(on&&live)$('live').click()
+ if(on)loadScope().catch(e=>set('err',e.message))
+ else {$('entries').replaceChildren();$('keywords').value='';scopeLoaded=false}
+}
+$('overview').onclick=()=>showPane(false)
+$('permissions').onclick=()=>showPane(true)
+$('addRow').onclick=()=>addEntry()
+$('resetForm').onclick=()=>loadScope().catch(e=>set('err',e.message))
+for(const [id,mode] of Object.entries({applyScope:'save',revoke:'revoke',draft:'draft',probe:'probe',ack:'ack'}))$(id).onclick=()=>scopeAction(mode)
+
+
+;(async()=>{let ticket=location.hash.slice(1);history.replaceState(null,'','/');if(ticket)sessionStorage.keyDB=key=(await api('login',{ticket})).key;await refresh();setInterval(()=>refresh().catch(e=>set('err',e.message)),4000);setInterval(frame,1100)})().catch(e=>set('err',e.message))
+</script></html>

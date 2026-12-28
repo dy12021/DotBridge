@@ -1,0 +1,14 @@
+{
+  "qq_enabled": false,
+  "android_enabled": false,
+  "android_control": false,
+  "snow_dir": "",
+  "owner": "111111",
+  "bot": "222222",
+  "read_enabled": false,
+  "groups": {},
+  "bot_http_port": 3000,
+  "bot_ws_port": 3001,
+  "owner_files_enabled": false,
+  "allow_local_approval_broker": false
+}

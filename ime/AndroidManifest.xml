@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.dotbridge.ime">
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30"/>
+  <application android:label="DotPhone Input" android:allowBackup="false">
+    <service android:name=".DotIME" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+      <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+      <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+    </service>
+  </application>
+</manifest>
