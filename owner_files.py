@@ -9,7 +9,7 @@ import sqlite3
 import stat
 import time
 from pathlib import Path
-from events import require, schema
+from events import require, schema, receipt_id
 
 ROOT = Path(__file__).resolve().parent / "runtime" / "owner-outbox"
 MAX_SIZE = 100 * 1024 * 1024
@@ -86,8 +86,15 @@ class Outbox:
             require(n==st.st_size and src.stat().st_size==n and src.stat().st_mtime_ns==st.st_mtime_ns)
             now=time.time()
             with self.connect() as db:
+                # Independent staging processes share this SQLite database. Acquire
+                # the write lock before checking duplicates or capacity to keep
+                # the check-and-insert atomic for both invariants.
+                db.execute("BEGIN IMMEDIATE")
                 row=db.execute("SELECT * FROM transfers WHERE principal=? AND approval=? AND sha256=?",(principal,ref,h.hexdigest())).fetchone()
                 if row is not None:
+                    # Identical payloads do not imply an identical selected file
+                    # name. Never return an approval for a differently named file.
+                    require(row["name"]==src.name and row["size"]==n)
                     dest.unlink();folder.rmdir()
                     return self.public(row)
                 count=db.execute("SELECT count(*) FROM transfers WHERE principal=? AND state IN ('staged','queued','validating','sending') AND expires>?",(principal,now)).fetchone()[0]
@@ -186,10 +193,10 @@ class OwnerFiles:
                 stage="sending"
                 if media=="file":
                     res=await self.b.action(False,"upload_private_file",dict(user_id=int(self.b.owner),file=p.as_uri(),name=row["name"],upload_file=True))
-                    require(isinstance(res,dict) and isinstance(res.get("file_id"),str) and bool(res["file_id"]))
+                    require(receipt_id(res,"file_id") is not None)
                 else:
                     res=await self.b.action(False,"send_private_msg",dict(user_id=int(self.b.owner),message=[dict(type=media,data=dict(file=p.as_uri()))]))
-                    require(isinstance(res,dict) and res.get("message_id") is not None)
+                    require(receipt_id(res) is not None)
                 self.outbox.update(key,pr,("sending",),"accepted")
                 self.b.audit("owner_file","accepted")
         except (Exception,asyncio.CancelledError) as e:

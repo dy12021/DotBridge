@@ -29,7 +29,7 @@ flowchart LR
 以上完整配置后，QQ 侧既可以作为 Dot 的对话入口，也可以接收 DotPhone 的截图和说明。手机不需要承担 Dot 的模型运算；实际运行在本地独立模拟器中。需要账户具备自定义 MCP 插件、Secure MCP Tunnel 和 MCP Events 等相应能力；具体以账号显示为准。
 
 
-Version 0.10.0
+Version 0.10.1
 
 DotBridge 是一个独立社区项目，并非 OpenAI、腾讯或任何 QQ 客户端的官方产品。它面向单一所有者、非共享工作区。所有能力均需使用者主动配置；初始配置不开启 QQ、Android、附件发送、个人号读取或程序化本机审批。
 

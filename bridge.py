@@ -26,7 +26,7 @@ from owner_files import OwnerFiles, NAMES as FILE_TOOLS, TRANSFER_TOOLS
 import owner_context
 import owner_inbox
 import personal_media
-from events import EVENT, CallbackError, Events, ResponseError, require, schema
+from events import EVENT, CallbackError, Events, ResponseError, require, schema, receipt_id
 
 
 def local(url, scheme):
@@ -485,8 +485,15 @@ class Bridge(Events):
                     auto_escape=isinstance(message, str),
                 ),
             )
+            # A success response without a usable message identifier does not
+            # establish upstream acceptance. The prior uncertain claim remains
+            # in place, so identical retries in the duplicate window are blocked.
+            message_id = receipt_id(result)
+            if message_id is None:
+                self.audit("reply_receipt", "uncertain")
+                return dict(status="uncertain", retry=False)
             self.db.execute("UPDATE sent SET status='accepted' WHERE id=?", (key,))
-            return dict(message_id=result.get("message_id"), status="accepted")
+            return dict(message_id=message_id, status="accepted")
         require(
             name in READS or name in GLOBAL_READS or (self.reader.all_mode() and name in TEMP_READS)
             or (
@@ -521,7 +528,7 @@ class Bridge(Events):
                     if v in ("2025-03-26", "2025-06-18", "2025-11-25")
                     else "2025-03-26",
                     capabilities=dict(tools={}, events={}),
-                    serverInfo=dict(name="DotBridge", version="0.10.0"),
+                    serverInfo=dict(name="DotBridge", version="0.10.1"),
                 )
             elif method == "ping":
                 out = {}

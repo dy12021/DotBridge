@@ -6,7 +6,7 @@ import re
 import secrets
 import time
 import aiohttp
-from events import require, schema
+from events import require, schema, receipt_id
 from pathlib import Path
 from owner_files import Outbox,ROOT,ID
 from personal import body
@@ -197,8 +197,10 @@ class PersonalSender:
             async with c.post(url+"/"+method,json=params,headers=headers,allow_redirects=False) as res:
                 require(res.status==200)
                 body=await res.json(content_type=None)
-                require(body.get("retcode")==0 and isinstance(body.get("data"),dict) and body["data"].get("message_id") is not None)
-                return body["data"]["message_id"]
+                require(body.get("retcode")==0)
+                message_id=receipt_id(body.get("data"))
+                require(message_id is not None)
+                return message_id
 
     def transfer_status(self,key,cancel=False):
         require(self.b.reader.enabled())
@@ -229,8 +231,10 @@ class PersonalSender:
             async with c.post(url+"/"+method,json=params,headers=headers,allow_redirects=False) as res:
                 require(res.status==200)
                 body=await res.json(content_type=None)
-                require(body.get("retcode")==0 and isinstance(body.get("data"),dict) and body["data"].get(result_key) is not None)
-                return body["data"][result_key]
+                require(body.get("retcode")==0)
+                result_id=receipt_id(body.get("data"),result_key)
+                require(result_id is not None)
+                return result_id
 
     async def send(self,key,bot=False):
         # Long media upload runs under the tracked service task; callers get

@@ -23,6 +23,20 @@ def require(ok):
         raise ValueError("invalid input")
 
 
+def receipt_id(data, key="message_id"):
+    """Validate an upstream identifier without treating bool/null as a receipt.
+
+    OneBot message IDs may be signed integers or nonempty strings; file IDs
+    are opaque nonempty strings. This confirms upstream acceptance only.
+    """
+    value = data.get(key) if isinstance(data, dict) else None
+    if isinstance(value, str) and value.strip():
+        return value
+    if key == "message_id" and type(value) is int:
+        return value
+    return None
+
+
 def schema(*keys):
     return dict(
         type="object",

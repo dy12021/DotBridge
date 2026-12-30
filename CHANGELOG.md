@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1 — send reliability patch
+
+- Treat blank, absent, malformed or non-identifier upstream receipts as uncertain; do not automatically retry.
+- Serialize duplicate and capacity checks with SQLite attachment staging to keep the eight-active-transfer limit under concurrent use.
+- Reject an identical attachment payload under a different filename within the same approval reference.
+- Preserve existing owner-reply 120-second duplicate window; no durable per-request key was added.
+- Add eleven isolated synthetic regression tests, including real SQLite concurrency and mock OneBot HTTP. No live QQ or Android validation.
+
 ## 0.10.0 — public-source edition
 
 - Single-owner authenticated local MCP gateway, optional event delivery and official tunnel integration.
